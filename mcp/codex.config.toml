@@ -1,0 +1,3 @@
+[mcp_servers.nsfwapi]
+url = "https://nsfwapi.io/api/mcp"
+bearer_token_env_var = "NSFWAPI_API_KEY"

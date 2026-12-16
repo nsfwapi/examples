@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "nsfwapi": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://nsfwapi.io/api/mcp",
+        "--header",
+        "Authorization:${NSFWAPI_AUTH}"
+      ],
+      "env": {
+        "NSFWAPI_AUTH": "Bearer sk-replace-with-your-key"
+      }
+    }
+  }
+}

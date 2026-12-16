@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "nsfwapi": {
+      "url": "https://nsfwapi.io/api/mcp",
+      "headers": {
+        "Authorization": "Bearer ${env:NSFWAPI_API_KEY}"
+      }
+    }
+  }
+}

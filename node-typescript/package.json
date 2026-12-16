@@ -1,0 +1,21 @@
+{
+  "name": "nsfwapi-node-typescript-examples",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TypeScript examples for NSFW API (/api/v1 tasks, file uploads, and HMAC-SHA256 webhooks)",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "text-to-image": "tsx src/text-to-image.ts",
+    "upload-and-generate": "tsx src/upload-and-generate.ts",
+    "webhook-server": "tsx src/webhook-server.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}
