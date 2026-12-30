@@ -2,6 +2,8 @@
 
 Zero-runtime-dependency TypeScript examples for `https://nsfwapi.io/api/v1` using Node.js 20+ native `fetch`, `FormData`, `node:http`, and `node:crypto`.
 
+Generation commands start paid tasks. See [example prices and lost-response recovery](../README.md#running-and-recovering-a-generation) before running one.
+
 ## Setup
 
 ```bash

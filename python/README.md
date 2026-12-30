@@ -2,6 +2,8 @@
 
 Async Python 3.10+ examples for `https://nsfwapi.io/api/v1` using [`httpx`](https://www.python-httpx.org/).
 
+Generation commands start paid tasks. See [example prices and lost-response recovery](../README.md#running-and-recovering-a-generation) before running one.
+
 ## Setup
 
 ```bash
@@ -30,7 +32,7 @@ python3 upload_and_image_to_video.py ./first-frame.png "camera slowly pushes in 
 
 ### 3. Signed webhook verifier & receiver (HMAC-SHA256)
 
-Verifies `X-Webhook-Timestamp` (5-minute replay window) and `X-Webhook-Signature` (`v1=` + lowercase hex HMAC-SHA256 over raw body bytes) using `hmac.compare_digest`.
+Verifies `X-Webhook-Timestamp` (5-minute replay window) and `X-Webhook-Signature` (`v1=` + lowercase hex HMAC-SHA256 over the timestamp, a dot and the raw body bytes) using `hmac.compare_digest`.
 
 ```bash
 # Run local self-test (no external dependencies required)

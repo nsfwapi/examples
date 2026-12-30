@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import mimetypes
 import os
 import time
+import sys
+import tempfile
 import uuid
 from pathlib import Path
 from typing import Any
@@ -153,12 +156,23 @@ class NsfwApiClient:
         if callback_url:
             body["callback_url"] = callback_url
 
+        encoded = json.dumps(body, ensure_ascii=False).encode("utf-8")
+        directory = Path(tempfile.mkdtemp(prefix="nsfwapi-request-"))
+        (directory / "key").write_text(key, encoding="utf-8")
+        (directory / "base-url").write_text(self.base_url, encoding="utf-8")
+        (directory / "body.json").write_bytes(encoded)
+        print(f"Saved create request: {directory}", file=sys.stderr, flush=True)
         resp = await self._client.post(
             "/tasks",
-            headers={"Idempotency-Key": key},
-            json=body,
+            headers={"Idempotency-Key": key, "Content-Type": "application/json"},
+            content=encoded,
         )
-        return self._handle_response(resp)
+        task = self._handle_response(resp)
+        if resp.status_code != 201 and not (
+            resp.status_code == 200 and resp.headers.get("Idempotent-Replayed") == "true"
+        ):
+            raise RuntimeError(f"Unexpected create response (HTTP {resp.status_code}, no confirmed replay)")
+        return task
 
     async def get_task(self, task_id: str) -> dict[str, Any]:
         resp = await self._client.get(f"/tasks/{task_id}")

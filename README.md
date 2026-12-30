@@ -10,18 +10,17 @@ All examples target the live `/api/v1` REST API (`https://nsfwapi.io/api/v1`) an
 
 ## Quick Start
 
-1. Create an API key at [https://nsfwapi.io/dashboard/keys](https://nsfwapi.io/dashboard/keys) and fund your prepaid USD balance (from $20) under **Billing**.
+1. Create an API key at [https://nsfwapi.io/dashboard/keys](https://nsfwapi.io/dashboard/keys) and fund your prepaid USD balance (from $20) under **Billing** when you are ready to generate.
 2. Export your key in your shell:
 
 ```bash
 export NSFWAPI_KEY="sk-..."
 ```
 
-3. Run your first example (for example, cURL balance check or text-to-image):
+3. Check your balance (read-only):
 
 ```bash
 ./curl/check-balance.sh
-./curl/text-to-image.sh "a lighthouse at dusk, rain on the lens"
 ```
 
 ---
@@ -45,6 +44,23 @@ export NSFWAPI_KEY="sk-..."
 - **Automatic refunds**: Failed, timed-out, or rejected tasks are automatically refunded 100% to your balance and key quota.
 
 ---
+
+## Running and recovering a generation
+
+A generation command submits one paid task. The default 1k Seedream 5.5 image costs USD 0.020. The Node 2k edit with one input costs USD 0.043. The 5-second 720p Seedance 2.0 first-frame example costs USD 0.805. Use the terminal task’s `cost` for the final amount and save the files from `output.urls` before expiry.
+
+When adapting an example, check the [model parameters](https://nsfwapi.io/docs/models). Seedance 2.0 takes one first frame in `image_urls`, separately from reference media. Auto-duration and reference video can settle below the upfront charge. Seedance 2.5 drafts use 480p. For a final render send the completed `draft_task_id` with 1080p or 4k, optionally requesting a format or last frame. Wan can report output duration but does not return a seed or last-frame URL.
+
+Layers settle on images delivered, including the base. Seedream 5.5 Layers accepts `max_images` from 2 to 30 (default 10). Seedream 5.0 Pro Layers holds for 17 and does not accept that field.
+
+Each example prints a private temporary directory before its first create POST. It contains the original endpoint, idempotency key and exact JSON (including uploaded URLs). Keep it private and remove it after recovery. The scripts make one create attempt per invocation.
+
+- **Have a task ID?** Poll it with the same account via `GET /api/v1/tasks/{id}`, including after a polling timeout.
+- **No ID after a timeout or connection loss?** Back off. Within 24 hours, use the same account and the saved directory. From the repository root run `bash curl/submit-saved.sh "/path/to/saved-directory"`. This sends one POST and prints the task. A first acceptance returns 201. A replay returns 200 with `Idempotent-Replayed: true` and the original ID.
+- **409 `idempotency_conflict`?** Check the original body. Changing a prompt, callback or upload URL changes the request. If the saved request is missing or older than 24 hours, check recent tasks before starting another.
+- **Terminal `fail`?** Inspect the error and refund. Starting the generation script again creates a new paid task with a fresh key.
+
+For a local mock, set `NSFWAPI_BASE_URL` to its API base and `NSFWAPI_KEY` to a dummy value. For live use, configure model access, expiration and a spending limit. Expired keys receive 401, and accepted tasks still settle. Public MCP documentation tools work without a key.
 
 ## Useful Links
 

@@ -29,7 +29,7 @@ else
   payload=$(jq -n --arg url "${SOURCE_URL}" '{ url: $url }')
 fi
 
-response=$(curl -sS -w "\n%{http_code}" "${API_BASE}/files" \
+response=$(curl -q -sS -w "\n%{http_code}" "${API_BASE}/files" \
   -H "Authorization: Bearer ${NSFWAPI_KEY}" \
   -H "Content-Type: application/json" \
   -d "${payload}")

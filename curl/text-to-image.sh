@@ -11,16 +11,6 @@ PROMPT="${1:-a lighthouse at dusk, rain on the lens, cinematic 35mm photography}
 RESOLUTION="${2:-1k}"
 ASPECT_RATIO="${3:-3:4}"
 
-generate_uuid() {
-  if command -v uuidgen >/dev/null 2>&1; then
-    uuidgen
-  else
-    python3 -c 'import uuid; print(uuid.uuid4())'
-  fi
-}
-
-IDEMPOTENCY_KEY="$(generate_uuid)"
-
 payload=$(jq -n \
   --arg prompt "${PROMPT}" \
   --arg resolution "${RESOLUTION}" \
@@ -35,28 +25,20 @@ payload=$(jq -n \
     }
   }')
 
-echo "Creating seedream-5.5 task (Idempotency-Key: ${IDEMPOTENCY_KEY})..."
-create_resp=$(curl -sS -w "\n%{http_code}" "${API_BASE}/tasks" \
-  -H "Authorization: Bearer ${NSFWAPI_KEY}" \
-  -H "Content-Type: application/json" \
-  -H "Idempotency-Key: ${IDEMPOTENCY_KEY}" \
-  -d "${payload}")
+# Keep the exact uploaded URL and request key for manual recovery.
+request_dir=$(mktemp -d "${TMPDIR:-/tmp}/nsfwapi-request.XXXXXXXX")
+uuidgen > "$request_dir/key" || python3 -c 'import uuid; print(uuid.uuid4())' > "$request_dir/key"
+printf '%s' "$payload" > "$request_dir/body.json"
+printf '%s' "$API_BASE" > "$request_dir/base-url"
+echo "Saved create request: $request_dir" >&2
+body=$(bash "$(dirname "$0")/submit-saved.sh" "$request_dir")
 
-http_code="${create_resp##*$'\n'}"
-body="${create_resp%$'\n'*}"
-
-if [[ "${http_code}" -ne 201 && "${http_code}" -ne 200 ]]; then
-  echo "Task creation failed (HTTP ${http_code}):" >&2
-  echo "${body}" | jq . >&2 || echo "${body}" >&2
-  exit 1
-fi
-
-task_id=$(echo "${body}" | jq -r '.id')
+task_id=$(echo "${body}" | jq -er '.id')
 cost=$(echo "${body}" | jq -r '.cost')
 echo "Task accepted: ${task_id} (charged: \$${cost} USD)"
 
 while true; do
-  poll_resp=$(curl -sS -w "\n%{http_code}" "${API_BASE}/tasks/${task_id}" \
+  poll_resp=$(curl -q -sS -w "\n%{http_code}" "${API_BASE}/tasks/${task_id}" \
     -H "Authorization: Bearer ${NSFWAPI_KEY}")
   poll_code="${poll_resp##*$'\n'}"
   task_json="${poll_resp%$'\n'*}"

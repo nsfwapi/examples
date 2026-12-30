@@ -4,10 +4,14 @@
       "command": "npx",
       "args": [
         "-y",
-        "mcp-remote",
+        "mcp-remote@0.19.0",
         "https://nsfwapi.io/api/mcp",
         "--header",
-        "Authorization:${NSFWAPI_AUTH}"
+        "Authorization:${NSFWAPI_AUTH}",
+        "--transport",
+        "http-only",
+        "--no-oauth",
+        "--silent"
       ],
       "env": {
         "NSFWAPI_AUTH": "Bearer sk-replace-with-your-key"

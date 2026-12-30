@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 export const DEFAULT_BASE_URL = 'https://nsfwapi.io/api/v1';
@@ -143,6 +144,13 @@ export class NsfwApiClient {
       headers,
     });
 
+    if (res.ok && endpoint === '/tasks' && init.method === 'POST') {
+      const replayed = res.status === 200 && res.headers.get('Idempotent-Replayed') === 'true';
+      if (res.status !== 201 && !replayed) {
+        throw new Error(`Unexpected create response (HTTP ${res.status}, no confirmed replay)`);
+      }
+    }
+
     if (res.status === 204) {
       return undefined as T;
     }
@@ -175,13 +183,21 @@ export class NsfwApiClient {
       payload.callback_url = options.callbackUrl;
     }
 
+    const body = JSON.stringify(payload);
+    const dir = await mkdtemp(path.join(tmpdir(), 'nsfwapi-request-'));
+    await writeFile(path.join(dir, 'key'), idempotencyKey);
+    await writeFile(path.join(dir, 'base-url'), this.baseUrl);
+    await writeFile(path.join(dir, 'body.json'), body);
+    console.error(`Saved create request: ${dir}`);
+
     return this.request<Task>('/tasks', {
+      signal: AbortSignal.timeout(120_000),
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Idempotency-Key': idempotencyKey,
       },
-      body: JSON.stringify(payload),
+      body,
     });
   }
 
@@ -223,7 +239,7 @@ export class NsfwApiClient {
       form.append('model', options.model);
       form.append('field', options.field);
     }
-    form.append('file', new Blob([bytes]), fileName);
+    form.append('file', new Blob([new Uint8Array(bytes)]), fileName);
 
     return this.request<FileObject>('/files', {
       method: 'POST',

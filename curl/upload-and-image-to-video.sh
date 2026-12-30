@@ -24,17 +24,9 @@ if [[ ! -f "${IMAGE_PATH}" ]]; then
   exit 1
 fi
 
-generate_uuid() {
-  if command -v uuidgen >/dev/null 2>&1; then
-    uuidgen
-  else
-    python3 -c 'import uuid; print(uuid.uuid4())'
-  fi
-}
-
 echo "1/3 Uploading ${IMAGE_PATH} to /api/v1/files (validated for seedance-2.0 image_urls)..."
 # Note: in multipart/form-data, send `model` and `field` BEFORE `file`.
-upload_resp=$(curl -sS -w "\n%{http_code}" "${API_BASE}/files" \
+upload_resp=$(curl -q -sS -w "\n%{http_code}" "${API_BASE}/files" \
   -H "Authorization: Bearer ${NSFWAPI_KEY}" \
   -F "model=seedance-2.0" \
   -F "field=image_urls" \
@@ -49,14 +41,13 @@ if [[ "${upload_code}" -ne 201 ]]; then
   exit 1
 fi
 
-file_id=$(echo "${upload_body}" | jq -r '.id')
+file_id=$(echo "${upload_body}" | jq -er '.id')
 file_url=$(echo "${upload_body}" | jq -r '.url')
 expires_at=$(echo "${upload_body}" | jq -r '.expires_at')
 echo "Uploaded: ${file_id}"
 echo "  url:        ${file_url}"
 echo "  expires_at: ${expires_at} (24h TTL)"
 
-IDEMPOTENCY_KEY="$(generate_uuid)"
 payload=$(jq -n \
   --arg prompt "${PROMPT}" \
   --arg image_url "${file_url}" \
@@ -72,29 +63,21 @@ payload=$(jq -n \
     }
   }')
 
-echo "2/3 Creating seedance-2.0 task (Idempotency-Key: ${IDEMPOTENCY_KEY})..."
-create_resp=$(curl -sS -w "\n%{http_code}" "${API_BASE}/tasks" \
-  -H "Authorization: Bearer ${NSFWAPI_KEY}" \
-  -H "Content-Type: application/json" \
-  -H "Idempotency-Key: ${IDEMPOTENCY_KEY}" \
-  -d "${payload}")
+# Keep the exact uploaded URL and request key for manual recovery.
+request_dir=$(mktemp -d "${TMPDIR:-/tmp}/nsfwapi-request.XXXXXXXX")
+uuidgen > "$request_dir/key" || python3 -c 'import uuid; print(uuid.uuid4())' > "$request_dir/key"
+printf '%s' "$payload" > "$request_dir/body.json"
+printf '%s' "$API_BASE" > "$request_dir/base-url"
+echo "Saved create request: $request_dir" >&2
+body=$(bash "$(dirname "$0")/submit-saved.sh" "$request_dir")
 
-create_code="${create_resp##*$'\n'}"
-create_body="${create_resp%$'\n'*}"
-
-if [[ "${create_code}" -ne 201 && "${create_code}" -ne 200 ]]; then
-  echo "Task creation failed (HTTP ${create_code}):" >&2
-  echo "${create_body}" | jq . >&2 || echo "${create_body}" >&2
-  exit 1
-fi
-
-task_id=$(echo "${create_body}" | jq -r '.id')
-cost=$(echo "${create_body}" | jq -r '.cost')
+task_id=$(echo "${body}" | jq -er '.id')
+cost=$(echo "${body}" | jq -r '.cost')
 echo "Task accepted: ${task_id} (charged: \$${cost} USD)"
 
 echo "3/3 Polling task (videos typically take 1-4 minutes; consider webhooks in production)..."
 while true; do
-  poll_resp=$(curl -sS -w "\n%{http_code}" "${API_BASE}/tasks/${task_id}" \
+  poll_resp=$(curl -q -sS -w "\n%{http_code}" "${API_BASE}/tasks/${task_id}" \
     -H "Authorization: Bearer ${NSFWAPI_KEY}")
   poll_code="${poll_resp##*$'\n'}"
   task_json="${poll_resp%$'\n'*}"

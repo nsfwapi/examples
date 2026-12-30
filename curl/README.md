@@ -2,6 +2,8 @@
 
 Shell scripts calling `https://nsfwapi.io/api/v1` directly with `curl` and `jq`.
 
+Generation commands start paid tasks. See [example prices and lost-response recovery](../README.md#running-and-recovering-a-generation) before running one.
+
 ## Prerequisites
 
 - `curl` and `jq`
@@ -19,6 +21,8 @@ export NSFWAPI_KEY="sk-..."
 | [`text-to-image.sh`](./text-to-image.sh) | Generate an image with `seedream-5.5` (`POST /api/v1/tasks`) and poll `GET /api/v1/tasks/{id}` |
 | [`upload-and-image-to-video.sh`](./upload-and-image-to-video.sh) | Upload a local image via `POST /api/v1/files` (`multipart/form-data`), animate it with `seedance-2.0`, and poll until completion |
 | [`upload-from-url.sh`](./upload-from-url.sh) | Import a public `https://` file into your 24-hour input storage via `POST /api/v1/files` (`application/json` with `url`) |
+
+Use `bash submit-saved.sh "/path/to/saved-directory"` for a lost create response. Use only a directory written by your own example for this account.
 
 ## Usage
 

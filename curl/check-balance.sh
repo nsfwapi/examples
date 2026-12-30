@@ -7,7 +7,7 @@ set -euo pipefail
 API_BASE="${NSFWAPI_BASE_URL:-https://nsfwapi.io/api/v1}"
 : "${NSFWAPI_KEY:?Set NSFWAPI_KEY (create one at https://nsfwapi.io/dashboard/keys)}"
 
-response=$(curl -sS -w "\n%{http_code}" "${API_BASE}/balance" \
+response=$(curl -q -sS -w "\n%{http_code}" "${API_BASE}/balance" \
   -H "Authorization: Bearer ${NSFWAPI_KEY}")
 
 http_code="${response##*$'\n'}"
