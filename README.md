@@ -51,6 +51,23 @@ A generation command submits one paid task. The default 1k Seedream 5.5 image co
 
 When adapting an example, check the [model parameters](https://nsfwapi.io/docs/models). Seedance 2.0 takes one first frame in `image_urls`, separately from reference media. Auto-duration and reference video can settle below the upfront charge. Seedance 2.5 drafts use 480p. For a final render send the completed `draft_task_id` with 1080p or 4k, optionally requesting a format or last frame. Wan can report output duration but does not return a seed or last-frame URL.
 
+For [HappyWan](https://nsfwapi.io/docs/models/happywan) or [HappyWan Prime](https://nsfwapi.io/docs/models/happywan-prime), use this request body with the same task submission and polling flow. Both accept 2–45 seconds or `-1` for automatic length. Omit `seed`.
+
+```json
+{
+  "model": "happywan-prime",
+  "input": {
+    "prompt": "A paper crane unfolds in sunlight",
+    "duration": 2,
+    "resolution": "480p",
+    "generate_audio": false,
+    "return_last_frame": true
+  }
+}
+```
+
+Switch the model to `happywan` for the standard version. Save the optional `output.last_frame_url` to reuse the final frame. Check `GET /api/v1/models/{id}` before estimating the charge. With Prime video references, `pricing.alt.input_only` means only input seconds use the alternate rate.
+
 Layers settle on images delivered, including the base. Seedream 5.5 Layers accepts `max_images` from 2 to 30 (default 10). Seedream 5.0 Pro Layers holds for 17 and does not accept that field.
 
 Each example prints a private temporary directory before its first create POST. It contains the original endpoint, idempotency key and exact JSON (including uploaded URLs). Keep it private and remove it after recovery. The scripts make one create attempt per invocation.
